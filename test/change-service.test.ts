@@ -5,7 +5,7 @@ describe("applyReplacement", () => {
   it("replaces the first case-insensitive occurrence by default", () => {
     const result = applyReplacement("Hello world, hello again", {
       find: "hello",
-      replace: "hi",
+      replaceWith: "hi",
     });
 
     expect(result).toEqual({
@@ -17,7 +17,7 @@ describe("applyReplacement", () => {
   it("replaces all case-insensitive occurrences when replaceAll is true", () => {
     const result = applyReplacement("Hello world, hello again", {
       find: "hello",
-      replace: "hi",
+      replaceWith: "hi",
       replaceAll: true,
     });
 
@@ -30,7 +30,7 @@ describe("applyReplacement", () => {
   it("supports case-sensitive replacement", () => {
     const result = applyReplacement("Hello world, hello again", {
       find: "hello",
-      replace: "hi",
+      replaceWith: "hi",
       caseSensitive: true,
     });
 
@@ -43,7 +43,7 @@ describe("applyReplacement", () => {
   it("returns the original content when there is no match", () => {
     const result = applyReplacement("Hello world", {
       find: "goodbye",
-      replace: "hi",
+      replaceWith: "hi",
     });
 
     expect(result).toEqual({
@@ -56,8 +56,22 @@ describe("applyReplacement", () => {
     expect(() =>
       applyReplacement("Hello world", {
         find: "   ",
-        replace: "hi",
+        replaceWith: "hi",
       }),
     ).toThrowError("find must be a non-empty string");
+  });
+
+  it("replaces only exact-case matches when caseSensitive and replaceAll are true", () => {
+    const result = applyReplacement("Hello HELLO hello", {
+      find: "Hello",
+      replaceWith: "hi",
+      caseSensitive: true,
+      replaceAll: true,
+    });
+
+    expect(result).toEqual({
+      content: "hi HELLO hello",
+      replacementsApplied: 1,
+    });
   });
 });

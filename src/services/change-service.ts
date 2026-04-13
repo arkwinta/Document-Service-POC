@@ -1,6 +1,6 @@
 export interface ReplacementOptions {
   find: string;
-  replace: string;
+  replaceWith: string;
   replaceAll?: boolean;
   caseSensitive?: boolean;
 }
@@ -14,7 +14,7 @@ export function applyReplacement(
   content: string,
   options: ReplacementOptions,
 ): ReplacementResult {
-  const { find, replace, replaceAll = false, caseSensitive = false } = options;
+  const { find, replaceWith, replaceAll = false, caseSensitive = false } = options;
 
   if (find.trim().length === 0) {
     throw new Error("find must be a non-empty string");
@@ -51,7 +51,7 @@ export function applyReplacement(
   let lastIndex = 0;
 
   for (const [start, end] of matches) {
-    segments.push(content.slice(lastIndex, start), replace);
+    segments.push(content.slice(lastIndex, start), replaceWith);
     lastIndex = end;
   }
 

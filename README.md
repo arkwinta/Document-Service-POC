@@ -1,16 +1,16 @@
 # Document Service POC
 
-An in-memory plain-text document API for creating, listing, reading, updating, deleting, and searching documents.
+An in-memory plain-text document API for creating, listing, reading, deleting, replacing text within document content, and searching for substrings with snippets.
 
 The service supports:
 
 - document replacement with first-match or replace-all behavior
-- full-text search across all documents or a selected subset
+- substring search across all documents or a selected subset
 - case-sensitive and case-insensitive matching
 
 ## Requirements
 
-- Node.js 20+
+- Node.js >=20.19.0
 - npm
 
 ## Setup
@@ -108,12 +108,30 @@ curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
   }'
 ```
 
+### Replace with case-sensitive matching
+
+```bash
+curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "find": "Hello",
+    "replaceWith": "Hi",
+    "caseSensitive": true
+  }'
+```
+
 ### Search all documents
 
 `q` is required.
 
 ```bash
 curl -i "$BASE_URL/search?q=Hello"
+```
+
+You can also limit the number of matches returned per document.
+
+```bash
+curl -i "$BASE_URL/search?q=Hello&limitPerDocument=2"
 ```
 
 ### Search specific documents via comma-separated `documentIds`
@@ -134,6 +152,12 @@ curl -i "$BASE_URL/search?q=Hello&documentIds=DOC_ID_1&documentIds=DOC_ID_2"
 curl -i "$BASE_URL/search?q=Hello&caseSensitive=true"
 ```
 
+### Delete a document
+
+```bash
+curl -i -X DELETE "$BASE_URL/documents/DOCUMENT_ID"
+```
+
 ## Error Behavior
 
 - `404` for `documentId does not exist`
@@ -141,7 +165,13 @@ curl -i "$BASE_URL/search?q=Hello&caseSensitive=true"
 - `400` for invalid `q`
 - `400` for invalid `caseSensitive`
 
-The API also returns `400` when an explicit `documentIds` filter is empty and when `limitPerDocument` is not a positive integer.
+Validation errors are returned as `400` responses with representative messages such as:
+
+- create payloads must include a non-empty `title` and a string `content`
+- patch payloads must include a non-empty `find`, a string `replaceWith`, and optional boolean `replaceAll` / `caseSensitive`
+- search payloads must include a non-empty `q`, optional boolean `caseSensitive`, and optional positive-integer `limitPerDocument`
+
+The API also returns `400` when an explicit `documentIds` filter is empty and `404` when one or more requested `documentIds` do not exist.
 
 ## API Design Rationale
 
@@ -151,6 +181,7 @@ The API also returns `400` when an explicit `documentIds` filter is empty and wh
 - Search is a separate `GET /search` endpoint because it is read-only and naturally query-driven.
 - Search can target all documents by default or a requested subset via `documentIds`, which keeps the API flexible without adding more endpoints.
 - `replaceAll` and `caseSensitive` are explicit booleans so the request intent is easy to read from the wire.
+- `limitPerDocument` is exposed on search so callers can cap per-document result volume without changing the endpoint shape.
 
 ## Performance Considerations
 
@@ -166,4 +197,3 @@ The API also returns `400` when an explicit `documentIds` filter is empty and wh
 - There is no concurrency control or versioning yet.
 - There is no bulk replacement endpoint yet.
 - Unknown `documentIds` in search return `404` rather than silently skipping missing documents.
-

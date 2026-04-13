@@ -169,15 +169,14 @@ Validation errors are returned as `400` responses with representative messages s
 
 - create payloads must include a non-empty `title` and a string `content`
 - patch payloads must include a non-empty `find`, a string `replaceWith`, and optional boolean `replaceAll` / `caseSensitive`
-- search payloads must include a non-empty `q`, optional boolean `caseSensitive`, and optional positive-integer `limitPerDocument`
+- search query parameters must include a non-empty `q`, optional boolean `caseSensitive`, and optional positive-integer `limitPerDocument`
 
 The API also returns `400` when an explicit `documentIds` filter is empty and `404` when one or more requested `documentIds` do not exist.
 
 ## API Design Rationale
 
 - Documents are stored in memory so the service stays small, easy to run, and easy to reset.
-- The document resource uses standard REST-style endpoints for create, read, update, and delete.
-- Replacement is a `PATCH` operation because it mutates document content without replacing the whole document payload.
+- The document resource uses standard REST-style endpoints for create, read, and delete, while `PATCH /documents/:id` performs targeted text replacement inside document content.
 - Search is a separate `GET /search` endpoint because it is read-only and naturally query-driven.
 - Search can target all documents by default or a requested subset via `documentIds`, which keeps the API flexible without adding more endpoints.
 - `replaceAll` and `caseSensitive` are explicit booleans so the request intent is easy to read from the wire.

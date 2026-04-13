@@ -1,23 +1,18 @@
 import Fastify from "fastify";
+import { registerDocumentRoutes } from "./routes/documents.js";
 import { DocumentStore } from "./services/document-store.js";
 
 export function buildApp() {
   const app = Fastify();
   const store = new DocumentStore();
 
-  app.post("/documents", async (request, reply) => {
-    const body = request.body as { title?: string; content?: string };
+  registerDocumentRoutes(app, store);
 
-    const document = store.create({
-      title: body.title ?? "",
-      content: body.content ?? "",
+  app.setErrorHandler(async (_error, _request, reply) => {
+    return reply.code(500).send({
+      error: "internal server error",
+      code: 500,
     });
-
-    return reply.code(201).send({ document });
-  });
-
-  app.get("/documents", async () => {
-    return { documents: store.list() };
   });
 
   return app;

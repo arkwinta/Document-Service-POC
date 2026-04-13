@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { DocumentStore } from "../src/services/document-store.js";
 
+describe("app configuration", () => {
+  it("enables logging so startup messages are emitted", async () => {
+    const app = buildApp();
+
+    expect(app.log.level).toBe("info");
+
+    await app.close();
+  });
+});
+
 describe("document creation and listing", () => {
   it("creates a document and lists only metadata", async () => {
     const app = buildApp();

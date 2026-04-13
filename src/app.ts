@@ -4,7 +4,7 @@ import { registerSearchRoutes } from "./routes/search.js";
 import { DocumentStore } from "./services/document-store.js";
 
 export function buildApp() {
-  const app = Fastify();
+  const app = Fastify({ logger: true });
   const store = new DocumentStore();
 
   registerDocumentRoutes(app, store);

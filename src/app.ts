@@ -8,7 +8,9 @@ export function buildApp() {
 
   registerDocumentRoutes(app, store);
 
-  app.setErrorHandler(async (_error, _request, reply) => {
+  app.setErrorHandler(async (error, _request, reply) => {
+    app.log.error(error);
+
     return reply.code(500).send({
       error: "internal server error",
       code: 500,

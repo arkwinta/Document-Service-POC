@@ -61,9 +61,53 @@ describe("document creation and listing", () => {
       code: 400,
     });
   });
+
+  it("returns a 400 JSON error when content is not a string", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: 42,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "content must be a string",
+      code: 400,
+    });
+  });
 });
 
 describe("document item routes", () => {
+  it("returns a document by id", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "First draft",
+      },
+    });
+
+    const created = createResponse.json().document;
+
+    const getResponse = await app.inject({
+      method: "GET",
+      url: `/documents/${created.id}`,
+    });
+
+    expect(getResponse.statusCode).toBe(200);
+    expect(getResponse.json()).toEqual({
+      document: created,
+    });
+  });
+
   it("returns a 404 JSON error when a document is missing", async () => {
     const app = buildApp();
 
@@ -130,6 +174,128 @@ describe("document item routes", () => {
       createdAt: created.createdAt,
     });
     expect(patched.document.updatedAt).not.toBe(created.updatedAt);
+  });
+
+  it("returns a 400 JSON error when patch find is empty", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        find: "   ",
+        replaceWith: "hi",
+      },
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "find must be a non-empty string",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 JSON error when patch replaceWith is not a string", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        find: "hello",
+        replaceWith: 7,
+      },
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "replaceWith must be a string",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 JSON error when patch replaceAll is not a boolean", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        find: "hello",
+        replaceWith: "hi",
+        replaceAll: "yes",
+      },
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "replaceAll must be a boolean",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 JSON error when patch caseSensitive is not a boolean", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        find: "hello",
+        replaceWith: "hi",
+        caseSensitive: "yes",
+      },
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "caseSensitive must be a boolean",
+      code: 400,
+    });
   });
 
   it("returns the unchanged document and preserves updatedAt when there is no match", async () => {

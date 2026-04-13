@@ -19,6 +19,21 @@ function buildSnippet(content: string, start: number, end: number, radius: numbe
   return content.slice(snippetStart, snippetEnd);
 }
 
+function validateSearchOptions(options: SearchOptions): void {
+  const { snippetRadius = 40, limitPerDocument } = options;
+
+  if (!Number.isFinite(snippetRadius) || snippetRadius < 0) {
+    throw new Error("snippetRadius must be a non-negative number");
+  }
+
+  if (
+    limitPerDocument !== undefined &&
+    (!Number.isInteger(limitPerDocument) || limitPerDocument <= 0)
+  ) {
+    throw new Error("limitPerDocument must be a positive integer");
+  }
+}
+
 export function searchDocuments(
   documents: SearchableDocument[],
   query: string,
@@ -27,6 +42,8 @@ export function searchDocuments(
   if (query.trim().length === 0) {
     throw new Error("query must be a non-empty string");
   }
+
+  validateSearchOptions(options);
 
   const { caseSensitive = false, snippetRadius = 40, limitPerDocument } = options;
   const searchQuery = caseSensitive ? query : query.toLowerCase();

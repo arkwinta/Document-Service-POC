@@ -2,6 +2,53 @@ import { describe, expect, it } from "vitest";
 import { searchDocuments } from "../src/services/search-service.js";
 
 describe("searchDocuments", () => {
+  it("rejects an empty query", () => {
+    expect(() =>
+      searchDocuments(
+        [
+          {
+            id: "doc-1",
+            title: "Greeting",
+            content: "Hello there.",
+          },
+        ],
+        "   ",
+      ),
+    ).toThrowError("query must be a non-empty string");
+  });
+
+  it("rejects a negative snippetRadius", () => {
+    expect(() =>
+      searchDocuments(
+        [
+          {
+            id: "doc-1",
+            title: "Greeting",
+            content: "Hello there.",
+          },
+        ],
+        "hello",
+        { snippetRadius: -1 },
+      ),
+    ).toThrowError("snippetRadius must be a non-negative number");
+  });
+
+  it("rejects a non-positive limitPerDocument", () => {
+    expect(() =>
+      searchDocuments(
+        [
+          {
+            id: "doc-1",
+            title: "Greeting",
+            content: "Hello there.",
+          },
+        ],
+        "hello",
+        { limitPerDocument: 0 },
+      ),
+    ).toThrowError("limitPerDocument must be a positive integer");
+  });
+
   it("returns multiple case-insensitive matches in one document", () => {
     const results = searchDocuments(
       [

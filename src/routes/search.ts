@@ -79,6 +79,10 @@ export function registerSearchRoutes(app: FastifyInstance, store: DocumentStore)
     }
 
     const documentIds = parseDocumentIds(query.documentIds);
+    if (query.documentIds !== undefined && documentIds?.length === 0) {
+      return sendError(reply, 400, "documentIds query parameter must include at least one documentId");
+    }
+
     if (documentIds !== undefined) {
       const missingIds = store.findMissingIds(documentIds);
       if (missingIds.length > 0) {

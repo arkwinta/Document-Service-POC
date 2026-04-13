@@ -506,6 +506,67 @@ describe("search routes", () => {
     });
   });
 
+  it("limits matches per document when limitPerDocument is valid", async () => {
+    const app = buildApp();
+    const first = await createDocument(app, "Alpha Notes", "beta and beta again");
+    await createDocument(app, "Gamma Notes", "beta once");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=beta&limitPerDocument=1",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      query: "beta",
+      caseSensitive: false,
+      results: [
+        {
+          documentId: first.id,
+          title: "Alpha Notes",
+          matches: [{ start: 0, end: 4, snippet: "beta and beta again" }],
+        },
+        {
+          documentId: expect.any(String),
+          title: "Gamma Notes",
+          matches: [{ start: 0, end: 4, snippet: "beta once" }],
+        },
+      ],
+    });
+  });
+
+  it("returns a 400 for invalid limitPerDocument values", async () => {
+    const app = buildApp();
+    await createDocument(app, "Alpha Notes", "Alpha beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=beta&limitPerDocument=0",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "limitPerDocument query parameter must be a positive integer",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 for explicit empty documentIds", async () => {
+    const app = buildApp();
+    await createDocument(app, "Alpha Notes", "Alpha beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=beta&documentIds=",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "documentIds query parameter must include at least one documentId",
+      code: 400,
+    });
+  });
+
   it("returns a 400 for an empty search query", async () => {
     const app = buildApp();
     await createDocument(app, "Alpha Notes", "Alpha beta");

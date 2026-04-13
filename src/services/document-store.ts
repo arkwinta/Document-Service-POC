@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { CreateDocumentInput, Document, DocumentSummary } from "../types.js";
 
+function cloneDocument(document: Document): Document {
+  return { ...document };
+}
+
 export class DocumentStore {
   private readonly documents = new Map<string, Document>();
 
@@ -14,8 +18,8 @@ export class DocumentStore {
       updatedAt: now,
     };
 
-    this.documents.set(document.id, document);
-    return document;
+    this.documents.set(document.id, cloneDocument(document));
+    return cloneDocument(document);
   }
 
   list(): DocumentSummary[] {
@@ -28,17 +32,19 @@ export class DocumentStore {
   }
 
   get(id: string): Document | undefined {
-    return this.documents.get(id);
+    const document = this.documents.get(id);
+    return document ? cloneDocument(document) : undefined;
   }
 
   getMany(ids?: string[]): Document[] {
     if (!ids || ids.length === 0) {
-      return Array.from(this.documents.values());
+      return Array.from(this.documents.values(), (document) => cloneDocument(document));
     }
 
     return ids
       .map((id) => this.documents.get(id))
-      .filter((document): document is Document => document !== undefined);
+      .filter((document): document is Document => document !== undefined)
+      .map((document) => cloneDocument(document));
   }
 
   findMissingIds(ids: string[]): string[] {
@@ -46,8 +52,9 @@ export class DocumentStore {
   }
 
   save(document: Document): Document {
-    this.documents.set(document.id, document);
-    return document;
+    const clonedDocument = cloneDocument(document);
+    this.documents.set(document.id, clonedDocument);
+    return cloneDocument(clonedDocument);
   }
 
   delete(id: string): boolean {

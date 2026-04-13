@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
+import { DocumentStore } from "../src/services/document-store.js";
 
 describe("document creation and listing", () => {
   it("creates a document and lists only metadata", async () => {
@@ -39,6 +40,49 @@ describe("document creation and listing", () => {
           updatedAt: created.updatedAt,
         },
       ],
+    });
+  });
+});
+
+describe("DocumentStore boundaries", () => {
+  it("does not let callers mutate stored documents through returned references", () => {
+    const store = new DocumentStore();
+
+    const created = store.create({
+      title: "Project Notes",
+      content: "First draft",
+    });
+
+    created.title = "Mutated title";
+    created.content = "Mutated content";
+
+    const stored = store.get(created.id);
+
+    expect(stored).toMatchObject({
+      title: "Project Notes",
+      content: "First draft",
+    });
+  });
+
+  it("returns cloned documents on read", () => {
+    const store = new DocumentStore();
+    const created = store.create({
+      title: "Project Notes",
+      content: "First draft",
+    });
+
+    const fetched = store.get(created.id);
+
+    expect(fetched).toBeDefined();
+
+    fetched!.title = "Mutated title";
+    fetched!.content = "Mutated content";
+
+    const stored = store.get(created.id);
+
+    expect(stored).toMatchObject({
+      title: "Project Notes",
+      content: "First draft",
     });
   });
 });

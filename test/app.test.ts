@@ -369,6 +369,160 @@ describe("document item routes", () => {
   });
 });
 
+describe("search routes", () => {
+  async function createDocument(
+    app: ReturnType<typeof buildApp>,
+    title: string,
+    content: string,
+  ) {
+    const response = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: { title, content },
+    });
+
+    expect(response.statusCode).toBe(201);
+    return response.json().document as {
+      id: string;
+      title: string;
+      content: string;
+      createdAt: string;
+      updatedAt: string;
+    };
+  }
+
+  it("searches across documents with case-insensitive matching", async () => {
+    const app = buildApp();
+    const first = await createDocument(app, "Alpha Notes", "Alpha beta");
+    const second = await createDocument(app, "Beta Notes", "beta only");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=BETA",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      query: "BETA",
+      caseSensitive: false,
+      results: [
+        {
+          documentId: first.id,
+          title: "Alpha Notes",
+          matches: [{ start: 6, end: 10, snippet: "Alpha beta" }],
+        },
+        {
+          documentId: second.id,
+          title: "Beta Notes",
+          matches: [{ start: 0, end: 4, snippet: "beta only" }],
+        },
+      ],
+    });
+  });
+
+  it("filters by comma-separated documentIds", async () => {
+    const app = buildApp();
+    const first = await createDocument(app, "Alpha Notes", "Alpha beta");
+    await createDocument(app, "Gamma Notes", "Gamma beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/search?q=beta&documentIds=${first.id}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      query: "beta",
+      caseSensitive: false,
+      results: [
+        {
+          documentId: first.id,
+          title: "Alpha Notes",
+          matches: [{ start: 6, end: 10, snippet: "Alpha beta" }],
+        },
+      ],
+    });
+  });
+
+  it("filters by repeated documentIds", async () => {
+    const app = buildApp();
+    const first = await createDocument(app, "Alpha Notes", "Alpha beta");
+    const second = await createDocument(app, "Gamma Notes", "Gamma beta");
+    await createDocument(app, "Delta Notes", "Delta beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/search?q=beta&documentIds=${first.id}&documentIds=${second.id}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      query: "beta",
+      caseSensitive: false,
+      results: [
+        {
+          documentId: first.id,
+          title: "Alpha Notes",
+          matches: [{ start: 6, end: 10, snippet: "Alpha beta" }],
+        },
+        {
+          documentId: second.id,
+          title: "Gamma Notes",
+          matches: [{ start: 6, end: 10, snippet: "Gamma beta" }],
+        },
+      ],
+    });
+  });
+
+  it("returns a 404 when any requested documentId does not exist", async () => {
+    const app = buildApp();
+    const first = await createDocument(app, "Alpha Notes", "Alpha beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/search?q=beta&documentIds=${first.id},missing-document`,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: "one or more requested documentIds do not exist",
+      code: 404,
+    });
+  });
+
+  it("returns a 400 for invalid caseSensitive values", async () => {
+    const app = buildApp();
+    await createDocument(app, "Alpha Notes", "Alpha beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=beta&caseSensitive=maybe",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "caseSensitive query parameter must be a boolean",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 for an empty search query", async () => {
+    const app = buildApp();
+    await createDocument(app, "Alpha Notes", "Alpha beta");
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/search?q=   ",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "q query parameter must be a non-empty string",
+      code: 400,
+    });
+  });
+});
+
 describe("DocumentStore boundaries", () => {
   it("does not let callers mutate stored documents through returned references", () => {
     const store = new DocumentStore();

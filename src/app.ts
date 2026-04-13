@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { registerDocumentRoutes } from "./routes/documents.js";
+import { registerSearchRoutes } from "./routes/search.js";
 import { DocumentStore } from "./services/document-store.js";
 
 export function buildApp() {
@@ -7,6 +8,7 @@ export function buildApp() {
   const store = new DocumentStore();
 
   registerDocumentRoutes(app, store);
+  registerSearchRoutes(app, store);
 
   app.setErrorHandler(async (error, _request, reply) => {
     app.log.error(error);

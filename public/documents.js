@@ -38,17 +38,18 @@ export function render() {
     const row = document.createElement("div");
     row.className = "document-row";
     const checked = state.selectedIds.has(doc.id) ? "checked" : "";
+    const safeId = escapeHtml(doc.id);
     row.innerHTML = `
       <label>
-        <input type="checkbox" data-id="${doc.id}" ${checked}>
+        <input type="checkbox" data-id="${safeId}" ${checked}>
         <strong>${escapeHtml(doc.title)}</strong>
       </label>
       <span class="timestamps">
         Created: ${formatDate(doc.createdAt)} | Updated: ${formatDate(doc.updatedAt)}
       </span>
       <span class="inline-actions">
-        <button data-action="view" data-id="${doc.id}">View</button>
-        <button data-action="delete" data-id="${doc.id}">Delete</button>
+        <button data-action="view" data-id="${safeId}">View</button>
+        <button data-action="delete" data-id="${safeId}">Delete</button>
       </span>
       <div class="document-content" hidden></div>
     `;

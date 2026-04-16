@@ -594,6 +594,22 @@ describe("search routes", () => {
   });
 });
 
+describe("static file serving", () => {
+  it("serves index.html at GET /", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/html");
+
+    await app.close();
+  });
+});
+
 describe("DocumentStore boundaries", () => {
   it("does not let callers mutate stored documents through returned references", () => {
     const store = new DocumentStore();

@@ -151,6 +151,27 @@ curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
   }'
 ```
 
+### Patch response shape
+
+Successful patch requests return the updated document, the total replacement count, and per-change counts in request order.
+
+```json
+{
+  "document": {
+    "id": "DOCUMENT_ID",
+    "title": "Project Notes",
+    "content": "Hey world. Hey again.",
+    "createdAt": "2026-04-16T12:00:00.000Z",
+    "updatedAt": "2026-04-16T12:05:00.000Z"
+  },
+  "replacementsApplied": 2,
+  "changeResults": [
+    { "index": 0, "replacementsApplied": 1 },
+    { "index": 1, "replacementsApplied": 1 }
+  ]
+}
+```
+
 ### Search all documents
 
 `q` is required.
@@ -195,6 +216,7 @@ curl -i -X DELETE "$BASE_URL/documents/DOCUMENT_ID"
 - `404` for `one or more requested documentIds do not exist`
 - `400` for invalid `q`
 - `400` for invalid `caseSensitive`
+- `413` for patch requests that exceed configured body-size, change-count, or stored-content limits
 
 Validation errors are returned as `400` responses with representative messages such as:
 
@@ -209,6 +231,7 @@ The API also returns `400` when an explicit `documentIds` filter is empty and `4
 - Documents are stored in memory so the service stays small, easy to run, and easy to reset.
 - The document resource uses standard REST-style endpoints for create, read, and delete, while `PATCH /documents/:id` performs targeted text replacement inside document content.
 - `PATCH /documents/:id` now accepts a canonical `changes` array so single and bulk replacement share one request model, and future extensions like `dryRun` or occurrence targeting can reuse the same endpoint.
+- Bulk patch changes are applied in order, so later entries can match text introduced by earlier entries.
 - Search is a separate `GET /search` endpoint because it is read-only and naturally query-driven.
 - Search can target all documents by default or a requested subset via `documentIds`, which keeps the API flexible without adding more endpoints.
 - `replaceAll` and `caseSensitive` are explicit booleans so the request intent is easy to read from the wire.
@@ -220,11 +243,24 @@ The API also returns `400` when an explicit `documentIds` filter is empty and `4
 - Search scans the requested document set linearly, which is simple and predictable for a proof of concept.
 - The API returns document summaries for listing so callers avoid fetching full content unless they need it.
 - `limitPerDocument` can cap search results per document and reduce payload size for broad searches.
+- Patch requests are guarded by configurable limits for request body size, change count, and stored document size so the in-memory write path stays predictable by default.
+
+## Patch Limits
+
+Patch guardrails are configurable through environment variables:
+
+- `MAX_PATCH_CHANGES` defaults to `100`
+- `MAX_PATCH_CONTENT_BYTES` defaults to `2097152` (`2MB`)
+- `MAX_PATCH_REQUEST_BYTES` defaults to `524288` (`512KB`)
+
+Patch requests return `413` with a JSON error body when the configured request, change-count, or document-size limits are exceeded.
+
+Higher limits are possible, but they should be paired with additional large-file validation and performance testing.
 
 ## Current Limitations
 
 - Storage is in memory, so documents reset when the process restarts.
-- There is no authentication or authorization yet.
+- There is no authentication or authorization
 - There is no concurrency control or versioning yet.
 - Patch requests apply ordered `changes` within a single `PATCH /documents/:id` call, but there is no separate bulk replacement endpoint.
 - Unknown `documentIds` in search return `404` rather than silently skipping missing documents.

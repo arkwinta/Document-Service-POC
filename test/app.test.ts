@@ -605,8 +605,6 @@ describe("static file serving", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers["content-type"]).toContain("text/html");
-
-    await app.close();
   });
 });
 

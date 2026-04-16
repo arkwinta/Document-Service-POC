@@ -91,8 +91,12 @@ This updates the first match only because `replaceAll` is omitted or `false`.
 curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
   -H "Content-Type: application/json" \
   -d '{
-    "find": "Hello",
-    "replaceWith": "Hi"
+    "changes": [
+      {
+        "find": "Hello",
+        "replaceWith": "Hi"
+      }
+    ]
   }'
 ```
 
@@ -102,9 +106,13 @@ curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
 curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
   -H "Content-Type: application/json" \
   -d '{
-    "find": "Hello",
-    "replaceWith": "Hi",
-    "replaceAll": true
+    "changes": [
+      {
+        "find": "Hello",
+        "replaceWith": "Hi",
+        "replaceAll": true
+      }
+    ]
   }'
 ```
 
@@ -114,9 +122,32 @@ curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
 curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
   -H "Content-Type: application/json" \
   -d '{
-    "find": "Hello",
-    "replaceWith": "Hi",
-    "caseSensitive": true
+    "changes": [
+      {
+        "find": "Hello",
+        "replaceWith": "Hi",
+        "caseSensitive": true
+      }
+    ]
+  }'
+```
+
+### Apply multiple changes in order
+
+```bash
+curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "changes": [
+      {
+        "find": "Hello",
+        "replaceWith": "Hi"
+      },
+      {
+        "find": "world",
+        "replaceWith": "everyone"
+      }
+    ]
   }'
 ```
 
@@ -168,7 +199,7 @@ curl -i -X DELETE "$BASE_URL/documents/DOCUMENT_ID"
 Validation errors are returned as `400` responses with representative messages such as:
 
 - create payloads must include a non-empty `title` and a string `content`
-- patch payloads must include a non-empty `find`, a string `replaceWith`, and optional boolean `replaceAll` / `caseSensitive`
+- patch payloads must include a non-empty `changes` array, and each change item must include a non-empty `find`, a string `replaceWith`, and optional boolean `replaceAll` / `caseSensitive`
 - search query parameters must include a non-empty `q`, optional boolean `caseSensitive`, and optional positive-integer `limitPerDocument`
 
 The API also returns `400` when an explicit `documentIds` filter is empty and `404` when one or more requested `documentIds` do not exist.
@@ -177,6 +208,7 @@ The API also returns `400` when an explicit `documentIds` filter is empty and `4
 
 - Documents are stored in memory so the service stays small, easy to run, and easy to reset.
 - The document resource uses standard REST-style endpoints for create, read, and delete, while `PATCH /documents/:id` performs targeted text replacement inside document content.
+- `PATCH /documents/:id` now accepts a canonical `changes` array so single and bulk replacement share one request model, and future extensions like `dryRun` or occurrence targeting can reuse the same endpoint.
 - Search is a separate `GET /search` endpoint because it is read-only and naturally query-driven.
 - Search can target all documents by default or a requested subset via `documentIds`, which keeps the API flexible without adding more endpoints.
 - `replaceAll` and `caseSensitive` are explicit booleans so the request intent is easy to read from the wire.

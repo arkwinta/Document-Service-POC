@@ -144,8 +144,8 @@ curl -i -X PATCH "$BASE_URL/documents/DOCUMENT_ID" \
         "replaceWith": "Hi"
       },
       {
-        "find": "world",
-        "replaceWith": "everyone"
+        "find": "Hi",
+        "replaceWith": "Hey"
       }
     ]
   }'
@@ -226,5 +226,5 @@ The API also returns `400` when an explicit `documentIds` filter is empty and `4
 - Storage is in memory, so documents reset when the process restarts.
 - There is no authentication or authorization yet.
 - There is no concurrency control or versioning yet.
-- There is no bulk replacement endpoint yet.
+- Patch requests apply ordered `changes` within a single `PATCH /documents/:id` call, but there is no separate bulk replacement endpoint.
 - Unknown `documentIds` in search return `404` rather than silently skipping missing documents.

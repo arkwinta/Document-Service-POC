@@ -20,6 +20,16 @@ export type ReplaceChange = {
   caseSensitive?: boolean;
 };
 
+export type ReplaceChangeValidationResult =
+  | { ok: true; changes: ReplaceChange[] }
+  | { ok: false; error: string };
+
+export type PatchLimits = {
+  maxPatchChanges: number;
+  maxPatchContentBytes: number;
+  maxPatchRequestBytes: number;
+};
+
 export type BulkReplaceRequest = {
   changes: ReplaceChange[];
 };

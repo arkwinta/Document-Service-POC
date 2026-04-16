@@ -6,6 +6,7 @@ let onDocumentChanged;
 let errorEl;
 let pickerEl;
 let resultEl;
+let changesEl;
 
 function showError(message) {
   errorEl.textContent = message;
@@ -37,6 +38,61 @@ export function renderPicker() {
   }
 }
 
+function addChangeRow() {
+  const row = document.createElement("div");
+  row.className = "change-row";
+  row.innerHTML = `
+    <div class="change-row-header">
+      <span class="change-row-label"></span>
+      <button type="button" class="remove-change">Remove</button>
+    </div>
+    <input type="text" name="find" placeholder="Find text">
+    <input type="text" name="replaceWith" placeholder="Replace with">
+    <label><input type="checkbox" name="replaceAll"> Replace all</label>
+    <label><input type="checkbox" name="caseSensitive"> Case sensitive</label>
+  `;
+  changesEl.appendChild(row);
+  updateChangeRows();
+}
+
+function updateChangeRows() {
+  const rows = changesEl.querySelectorAll(".change-row");
+  const single = rows.length === 1;
+  rows.forEach((row, i) => {
+    row.querySelector(".change-row-label").textContent = `Change ${i + 1}`;
+    row.querySelector(".remove-change").hidden = single;
+  });
+}
+
+function collectChanges() {
+  const rows = changesEl.querySelectorAll(".change-row");
+  const changes = [];
+  for (const row of rows) {
+    const change = {
+      find: row.querySelector('[name="find"]').value,
+      replaceWith: row.querySelector('[name="replaceWith"]').value,
+    };
+    if (row.querySelector('[name="replaceAll"]').checked) change.replaceAll = true;
+    if (row.querySelector('[name="caseSensitive"]').checked) change.caseSensitive = true;
+    changes.push(change);
+  }
+  return changes;
+}
+
+function renderResult(data) {
+  let html = `<p><strong>${data.replacementsApplied}</strong> replacement(s) applied.</p>`;
+  if (data.changeResults && data.changeResults.length > 1) {
+    html += "<ul class=\"change-results-list\">";
+    for (const cr of data.changeResults) {
+      html += `<li>Change ${cr.index + 1}: ${cr.replacementsApplied} replacement(s)</li>`;
+    }
+    html += "</ul>";
+  }
+  html += `<pre>${escapeHtml(data.document.content)}</pre>`;
+  resultEl.innerHTML = html;
+  resultEl.hidden = false;
+}
+
 export function init(el, deps) {
   container = el;
   onDocumentChanged = deps.onDocumentChanged;
@@ -48,15 +104,27 @@ export function init(el, deps) {
   const form = document.createElement("form");
   form.innerHTML = `
     <select name="documentId"></select>
-    <input type="text" name="find" placeholder="Find text">
-    <input type="text" name="replaceWith" placeholder="Replace with">
-    <label><input type="checkbox" name="replaceAll"> Replace all</label>
-    <label><input type="checkbox" name="caseSensitive"> Case sensitive</label>
-    <button type="submit">Apply Change</button>
+    <div class="changes-container"></div>
+    <div class="change-actions">
+      <button type="button" class="add-change">+ Add change</button>
+      <button type="submit">Apply Changes</button>
+    </div>
   `;
 
   pickerEl = form.querySelector('select[name="documentId"]');
   renderPicker();
+
+  changesEl = form.querySelector(".changes-container");
+  addChangeRow();
+
+  form.querySelector(".add-change").addEventListener("click", () => addChangeRow());
+
+  changesEl.addEventListener("click", (e) => {
+    if (e.target.classList.contains("remove-change")) {
+      e.target.closest(".change-row").remove();
+      updateChangeRows();
+    }
+  });
 
   resultEl = document.createElement("div");
   resultEl.className = "patch-result";
@@ -73,20 +141,11 @@ export function init(el, deps) {
       return;
     }
 
-    const payload = {
-      find: form.elements["find"].value,
-      replaceWith: form.elements["replaceWith"].value,
-    };
-    if (form.elements["replaceAll"].checked) payload.replaceAll = true;
-    if (form.elements["caseSensitive"].checked) payload.caseSensitive = true;
+    const changes = collectChanges();
 
     try {
-      const data = await api.patchDocument(documentId, payload);
-      resultEl.innerHTML = `
-        <p><strong>${data.replacementsApplied}</strong> replacement(s) applied.</p>
-        <pre>${escapeHtml(data.document.content)}</pre>
-      `;
-      resultEl.hidden = false;
+      const data = await api.patchDocument(documentId, { changes });
+      renderResult(data);
       if (data.replacementsApplied > 0) {
         onDocumentChanged();
       }

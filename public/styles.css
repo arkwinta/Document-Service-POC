@@ -82,3 +82,32 @@ button:hover { background: #3a6aa4; }
 .patch-result p { margin-bottom: 0.25rem; font-size: 0.9rem; }
 
 label { cursor: pointer; }
+
+.change-row {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.5rem;
+  background: #fafafa;
+}
+.change-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.change-row-label { font-size: 0.8rem; font-weight: 600; color: #555; }
+.remove-change {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.35rem;
+  background: #e74c3c;
+}
+.remove-change:hover { background: #c0392b; }
+.change-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.add-change { background: #6c757d; font-size: 0.8rem; }
+.add-change:hover { background: #555; }
+.change-results-list {
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0.4rem 1.25rem;
+  color: #555;
+}

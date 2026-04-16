@@ -62,6 +62,7 @@ export async function refreshList() {
     const data = await api.listDocuments();
     state.documents = data.documents;
     render();
+    if (onListChanged) onListChanged();
   } catch (err) {
     showError(err.message);
   }

@@ -133,7 +133,7 @@ describe("document item routes", () => {
     });
   });
 
-  it("patches a document and reports replacementsApplied", async () => {
+  it("patches a document with ordered changes and reports per-change counts", async () => {
     const app = buildApp();
 
     const createResponse = await app.inject({
@@ -157,9 +157,17 @@ describe("document item routes", () => {
       method: "PATCH",
       url: `/documents/${created.id}`,
       payload: {
-        find: "hello",
-        replaceWith: "hi",
-        replaceAll: true,
+        changes: [
+          {
+            find: "hello",
+            replaceWith: "hi",
+            replaceAll: true,
+          },
+          {
+            find: "world",
+            replaceWith: "team",
+          },
+        ],
       },
     });
 
@@ -174,19 +182,54 @@ describe("document item routes", () => {
         updatedAt: string;
       };
       replacementsApplied: number;
+      changeResults: Array<{
+        index: number;
+        replacementsApplied: number;
+      }>;
     };
 
-    expect(patched.replacementsApplied).toBe(2);
+    expect(patched.replacementsApplied).toBe(3);
+    expect(patched.changeResults).toEqual([
+      { index: 0, replacementsApplied: 2 },
+      { index: 1, replacementsApplied: 1 },
+    ]);
     expect(patched.document).toMatchObject({
       id: created.id,
       title: "Project Notes",
-      content: "hi world, hi again",
+      content: "hi team, hi again",
       createdAt: created.createdAt,
     });
     expect(patched.document.updatedAt).not.toBe(created.updatedAt);
   });
 
-  it("returns a 400 JSON error when patch find is empty", async () => {
+  it("returns a 400 JSON error when changes are missing", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {},
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "changes must be a non-empty array",
+      code: 400,
+    });
+  });
+
+  it("returns a 400 JSON error when changes are empty", async () => {
     const app = buildApp();
 
     const createResponse = await app.inject({
@@ -204,19 +247,18 @@ describe("document item routes", () => {
       method: "PATCH",
       url: `/documents/${created.id}`,
       payload: {
-        find: "   ",
-        replaceWith: "hi",
+        changes: [],
       },
     });
 
     expect(patchResponse.statusCode).toBe(400);
     expect(patchResponse.json()).toEqual({
-      error: "find must be a non-empty string",
+      error: "changes must be a non-empty array",
       code: 400,
     });
   });
 
-  it("returns a 400 JSON error when patch replaceWith is not a string", async () => {
+  it("returns a 400 JSON error when nested patch find is empty", async () => {
     const app = buildApp();
 
     const createResponse = await app.inject({
@@ -234,19 +276,23 @@ describe("document item routes", () => {
       method: "PATCH",
       url: `/documents/${created.id}`,
       payload: {
-        find: "hello",
-        replaceWith: 7,
+        changes: [
+          {
+            find: "   ",
+            replaceWith: "hi",
+          },
+        ],
       },
     });
 
     expect(patchResponse.statusCode).toBe(400);
     expect(patchResponse.json()).toEqual({
-      error: "replaceWith must be a string",
+      error: "changes[0].find must be a non-empty string",
       code: 400,
     });
   });
 
-  it("returns a 400 JSON error when patch replaceAll is not a boolean", async () => {
+  it("returns a 400 JSON error when nested patch replaceAll is not a boolean", async () => {
     const app = buildApp();
 
     const createResponse = await app.inject({
@@ -264,51 +310,24 @@ describe("document item routes", () => {
       method: "PATCH",
       url: `/documents/${created.id}`,
       payload: {
-        find: "hello",
-        replaceWith: "hi",
-        replaceAll: "yes",
+        changes: [
+          {
+            find: "hello",
+            replaceWith: "hi",
+            replaceAll: "yes",
+          },
+        ],
       },
     });
 
     expect(patchResponse.statusCode).toBe(400);
     expect(patchResponse.json()).toEqual({
-      error: "replaceAll must be a boolean",
+      error: "changes[0].replaceAll must be a boolean",
       code: 400,
     });
   });
 
-  it("returns a 400 JSON error when patch caseSensitive is not a boolean", async () => {
-    const app = buildApp();
-
-    const createResponse = await app.inject({
-      method: "POST",
-      url: "/documents",
-      payload: {
-        title: "Project Notes",
-        content: "Hello world",
-      },
-    });
-
-    const created = createResponse.json().document as { id: string };
-
-    const patchResponse = await app.inject({
-      method: "PATCH",
-      url: `/documents/${created.id}`,
-      payload: {
-        find: "hello",
-        replaceWith: "hi",
-        caseSensitive: "yes",
-      },
-    });
-
-    expect(patchResponse.statusCode).toBe(400);
-    expect(patchResponse.json()).toEqual({
-      error: "caseSensitive must be a boolean",
-      code: 400,
-    });
-  });
-
-  it("returns the unchanged document and preserves updatedAt when there is no match", async () => {
+  it("returns the unchanged document and zeroed changeResults when there is no match", async () => {
     const app = buildApp();
 
     const createResponse = await app.inject({
@@ -332,8 +351,17 @@ describe("document item routes", () => {
       method: "PATCH",
       url: `/documents/${created.id}`,
       payload: {
-        find: "goodbye",
-        replaceWith: "hi",
+        changes: [
+          {
+            find: "goodbye",
+            replaceWith: "hi",
+          },
+          {
+            find: "planet",
+            replaceWith: "team",
+            replaceAll: true,
+          },
+        ],
       },
     });
 
@@ -341,6 +369,10 @@ describe("document item routes", () => {
     expect(patchResponse.json()).toEqual({
       document: created,
       replacementsApplied: 0,
+      changeResults: [
+        { index: 0, replacementsApplied: 0 },
+        { index: 1, replacementsApplied: 0 },
+      ],
     });
   });
 

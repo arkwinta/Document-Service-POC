@@ -13,11 +13,20 @@ export type CreateDocumentInput = {
   content: string;
 };
 
-export type ReplaceRequest = {
+export type ReplaceChange = {
   find: string;
   replaceWith: string;
   replaceAll?: boolean;
   caseSensitive?: boolean;
+};
+
+export type BulkReplaceRequest = {
+  changes: ReplaceChange[];
+};
+
+export type ChangeResult = {
+  index: number;
+  replacementsApplied: number;
 };
 
 export type SearchMatch = {

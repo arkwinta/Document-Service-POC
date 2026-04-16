@@ -1,9 +1,5 @@
-import { applyReplacement, type ReplacementOptions } from "./change-service.js";
-
-export interface ChangeResult {
-  index: number;
-  replacementsApplied: number;
-}
+import { applyReplacement } from "./change-service.js";
+import type { ChangeResult, ReplaceChange } from "../types.js";
 
 export interface BatchReplacementResult {
   content: string;
@@ -13,7 +9,7 @@ export interface BatchReplacementResult {
 
 export function applyReplacementBatch(
   content: string,
-  changes: ReplacementOptions[],
+  changes: ReplaceChange[],
 ): BatchReplacementResult {
   let workingContent = content;
   let replacementsApplied = 0;

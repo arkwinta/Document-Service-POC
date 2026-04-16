@@ -327,6 +327,41 @@ describe("document item routes", () => {
     });
   });
 
+  it("returns a 400 JSON error when nested patch caseSensitive is not a boolean", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const patchResponse = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        changes: [
+          {
+            find: "hello",
+            replaceWith: "hi",
+            caseSensitive: "yes",
+          },
+        ],
+      },
+    });
+
+    expect(patchResponse.statusCode).toBe(400);
+    expect(patchResponse.json()).toEqual({
+      error: "changes[0].caseSensitive must be a boolean",
+      code: 400,
+    });
+  });
+
   it("returns the unchanged document and zeroed changeResults when there is no match", async () => {
     const app = buildApp();
 

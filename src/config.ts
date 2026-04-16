@@ -14,16 +14,18 @@ function parsePositiveInteger(value: string | undefined, fallback: number): numb
   return parsed;
 }
 
-export const patchLimits: PatchLimits = {
-  maxPatchChanges: parsePositiveInteger(process.env.MAX_PATCH_CHANGES, 100),
-  maxPatchContentBytes: parsePositiveInteger(
-    process.env.MAX_PATCH_CONTENT_BYTES,
-    2 * 1024 * 1024,
-  ),
-  maxPatchRequestBytes: parsePositiveInteger(
-    process.env.MAX_PATCH_REQUEST_BYTES,
-    512 * 1024,
-  ),
-};
+export function getPatchLimits(): PatchLimits {
+  return {
+    maxPatchChanges: parsePositiveInteger(process.env.MAX_PATCH_CHANGES, 100),
+    maxPatchContentBytes: parsePositiveInteger(
+      process.env.MAX_PATCH_CONTENT_BYTES,
+      2 * 1024 * 1024,
+    ),
+    maxPatchRequestBytes: parsePositiveInteger(
+      process.env.MAX_PATCH_REQUEST_BYTES,
+      512 * 1024,
+    ),
+  };
+}
 
 export { parsePositiveInteger };

@@ -411,6 +411,113 @@ describe("document item routes", () => {
     });
   });
 
+  it("returns a 413 JSON error when change count exceeds the configured limit", async () => {
+    process.env.MAX_PATCH_CHANGES = "1";
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        changes: [
+          { find: "Hello", replaceWith: "Hi" },
+          { find: "world", replaceWith: "team" },
+        ],
+      },
+    });
+
+    expect(response.statusCode).toBe(413);
+    expect(response.json()).toEqual({
+      error: "patch change count exceeds configured limit",
+      code: 413,
+    });
+
+    delete process.env.MAX_PATCH_CHANGES;
+    await app.close();
+  });
+
+  it("returns a 413 JSON error when stored content exceeds the configured patch limit", async () => {
+    process.env.MAX_PATCH_CONTENT_BYTES = "5";
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Project Notes",
+        content: "Hello world",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        changes: [{ find: "Hello", replaceWith: "Hi" }],
+      },
+    });
+
+    expect(response.statusCode).toBe(413);
+    expect(response.json()).toEqual({
+      error: "document content exceeds configured patch limit",
+      code: 413,
+    });
+
+    delete process.env.MAX_PATCH_CONTENT_BYTES;
+    await app.close();
+  });
+
+  it("returns a 413 JSON error when patch request body exceeds the configured limit", async () => {
+    process.env.MAX_PATCH_REQUEST_BYTES = "80";
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/documents",
+      payload: {
+        title: "Notes",
+        content: "Hi",
+      },
+    });
+
+    const created = createResponse.json().document as { id: string };
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/documents/${created.id}`,
+      payload: {
+        changes: [
+          {
+            find: "Hi",
+            replaceWith: "A much longer replacement string than the body limit allows",
+          },
+        ],
+      },
+    });
+
+    expect(response.statusCode).toBe(413);
+    expect(response.json()).toEqual({
+      error: "patch request body exceeds configured limit",
+      code: 413,
+    });
+
+    delete process.env.MAX_PATCH_REQUEST_BYTES;
+    await app.close();
+  });
+
   it("deletes a document", async () => {
     const app = buildApp();
 
